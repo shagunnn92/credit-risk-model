@@ -25,7 +25,7 @@ col2.metric("Observed next-month defaults", f"{target.mean():.1%}")
 col3.metric("Test records", f"{len(split['test_idx']):,}")
 
 st.subheader("Held-out model comparison")
-st.dataframe(pd.DataFrame(metrics).T.rename(columns={"auc": "ROC AUC", "ks": "KS"}).style.format({"ROC AUC": "{:.3f}", "KS": "{:.3f}"}), use_container_width=True)
+st.dataframe(pd.DataFrame(metrics).T.rename(columns={"auc": "ROC AUC", "ks": "KS"}).style.format({"ROC AUC": "{:.3f}", "KS": "{:.3f}"}), width="stretch")
 st.caption("Fixed stratified 80/20 split, seed 42. AUC measures ranking; KS is max(TPR − FPR). Historical results are not current underwriting evidence.")
 
 st.subheader("Monthly statement profile")
@@ -41,5 +41,5 @@ left, right = st.columns([2, 1])
 with left:
     st.bar_chart(rates.set_index("segment")["default_rate"])
 with right:
-    st.dataframe(rates.style.format({"default_rate": "{:.1%}"}), hide_index=True, use_container_width=True)
+    st.dataframe(rates.style.format({"default_rate": "{:.1%}"}), hide_index=True, width="stretch")
 st.caption("Four K-means groups fit on training data using repayment status, utilization, and bill/payment features. Segment IDs are arbitrary; rates are observed in the held-out sample.")
