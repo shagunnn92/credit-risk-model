@@ -15,12 +15,12 @@ def get_data():
     return load_data()
 
 raw = get_data()
-features, target, clean = prepare_data(raw)
+features, target, profile = prepare_data(raw)
 metrics, fitted, split = evaluate_models(features, target)
 segmented = add_segments(features, target, split)
 
 col1, col2, col3 = st.columns(3)
-col1.metric("Accounts", f"{len(clean):,}")
+col1.metric("Accounts after cleaning", f"{len(features):,}")
 col2.metric("Observed next-month defaults", f"{target.mean():.1%}")
 col3.metric("Test records", f"{len(split['test_idx']):,}")
 
@@ -30,8 +30,8 @@ st.caption("Fixed stratified 80/20 split, seed 42. AUC measures ranking; KS is m
 
 st.subheader("Monthly statement profile")
 monthly = pd.DataFrame({"Month": MONTHS,
-    "Average billed amount": [clean[f"BILL_AMT{i}"].mean() for i in range(6, 0, -1)],
-    "Average payment amount": [clean[f"PAY_AMT{i}"].mean() for i in range(6, 0, -1)]}).set_index("Month")
+    "Average billed amount": [profile[f"BILL_AMT{i}"].mean() for i in range(6, 0, -1)],
+    "Average payment amount": [profile[f"PAY_AMT{i}"].mean() for i in range(6, 0, -1)]}).set_index("Month")
 st.line_chart(monthly)
 st.caption("Amounts are in New Taiwan dollars (NT$); UCI field suffix 6 is April 2005 and suffix 1 is September 2005.")
 
