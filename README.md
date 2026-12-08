@@ -15,7 +15,7 @@ cd credit-risk-dashboard
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-jupyter notebook credit_risk_analysis.ipynb
+python -m notebook credit_risk_analysis.ipynb
 ```
 
 Run notebook cells top to bottom. The notebook downloads data from UCI, prints the exact sample-level results, and records the library versions. Requires network access to UCI on first run.
@@ -23,24 +23,40 @@ Run notebook cells top to bottom. The notebook downloads data from UCI, prints t
 Start the interactive monthly-style dashboard after the first data download (or separately with network access):
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
-The dashboard displays monthly bill/payment patterns across the six statement months, the selected model's held-out AUC and KS, and segment default rates. Metrics are recalculated from the same reproducible split. It is a portfolio exploration tool, not a real-time monthly monitoring feed.
+The dashboard displays monthly bill/payment patterns across the six statement months, held-out AUC and KS for both models, and segment default rates. Metrics are recalculated from the same reproducible split. It is a portfolio exploration tool, not a real-time monthly monitoring feed.
 
 ## Method
 
 - Stratified 80/20 train/test split with fixed seed `42`; preprocessing and models are fit only on train data.
 - Missing numeric fields, if any, are median-imputed; categorical codes are mode-imputed. Feature engineering adds bill/payment averages, payment-to-bill ratio, credit-limit utilization, and number of recent delinquent months.
-- Logistic regression uses one-hot categorical encoding and standardization. Decision tree is depth-limited to reduce overfit. Compare ROC AUC and KS (`max(TPR - FPR)`). No threshold tuning on the test split.
+- Logistic regression uses one-hot categorical encoding, standardization, and clips extreme standardized numeric values to ±10. Decision tree is depth-limited to reduce overfit. Compare ROC AUC and KS (`max(TPR - FPR)`). No threshold tuning on the test split.
 - K-means clusters scaled repayment and utilization features into four segments, fit on training data; report test-set default frequency by assigned segment. Cluster names/numbers are arbitrary and do not imply risk classes.
 
 ## Results
 
-**Not yet measured in this environment.** This workspace has Python 3.9 without the required packages, and package installation could not reach PyPI. Do not put estimated metrics on a resume. Run the notebook and use its printed table for the exact AUC, KS, and segment rates, then replace this section with those outputs and the tested library versions.
+Fixed-seed run on 29,965 records after removing 35 duplicate rows. The stratified test set contains 5,993 accounts (20%).
 
-## Resume wording (fill with measured values)
+| Model | ROC AUC | KS |
+|---|---:|---:|
+| Logistic regression | 0.7519 | 0.3914 |
+| Decision tree (depth 5) | 0.7579 | 0.4002 |
 
-> Built an interpretable credit-default modeling workflow on 30,000 UCI credit-card records; compared logistic regression and decision tree (ROC AUC: [measured], KS: [measured]), engineered repayment/utilization features, and profiled four customer clusters by observed default rate in a Streamlit dashboard.
+Held-out default rates by K-means segment:
 
-Only use this wording after the notebook has completed successfully. Describe it as a historical educational analysis, not a production credit score.
+| Segment | Test accounts | Observed defaults | Default rate |
+|---:|---:|---:|---:|
+| 0 | 694 | 425 | 61.24% |
+| 1 | 674 | 110 | 16.32% |
+| 2 | 2,676 | 473 | 17.68% |
+| 3 | 1,949 | 318 | 16.32% |
+
+These are single-split results, not cross-validated or externally validated results. The dataset's full-row positive rate after cleaning is 22.13%. Python 3.9.6, NumPy 1.26.4, pandas 2.3.3, scikit-learn 1.6.1, ucimlrepo 0.0.7. Re-run the notebook in your target environment before reusing the metrics; exact versions can affect small differences.
+
+## Resume wording
+
+> Built a credit-default modeling workflow on 30,000 UCI credit-card records; compared logistic regression and decision tree (ROC AUC: 0.752/0.758, KS: 0.391/0.400), engineered repayment/utilization features, and profiled four customer clusters by observed default rate in a Streamlit dashboard.
+
+This wording reflects a single stratified 80/20 holdout and four exploratory clusters. Describe it as a historical educational analysis, not a production credit score.

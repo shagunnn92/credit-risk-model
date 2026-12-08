@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from ucimlrepo import fetch_ucirepo
 from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler, FunctionTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -19,6 +19,13 @@ MONTHS = ["Apr 2005", "May 2005", "Jun 2005", "Jul 2005", "Aug 2005", "Sep 2005"
 def load_data():
     dataset = fetch_ucirepo(id=350)
     x, y = dataset.data.features.copy(), dataset.data.targets.copy()
+    # ucimlrepo exposes generic X1..X23 labels; restore UCI's documented order.
+    x.columns = [
+        "LIMIT_BAL", "SEX", "EDUCATION", "MARRIAGE", "AGE",
+        "PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6",
+        "BILL_AMT1", "BILL_AMT2", "BILL_AMT3", "BILL_AMT4", "BILL_AMT5", "BILL_AMT6",
+        "PAY_AMT1", "PAY_AMT2", "PAY_AMT3", "PAY_AMT4", "PAY_AMT5", "PAY_AMT6",
+    ]
     # UCI's label has one published target column; use it explicitly to avoid silent column ordering assumptions.
     y.columns = [TARGET]
     return pd.concat([x.reset_index(drop=True), y.reset_index(drop=True)], axis=1)
@@ -49,7 +56,10 @@ def _model_pipeline(X, estimator):
     categorical = [c for c in ["SEX", "EDUCATION", "MARRIAGE"] if c in X]
     numeric = [c for c in X.columns if c not in categorical]
     prep = ColumnTransformer([
-        ("num", Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]), numeric),
+        # Extreme but valid payment ratios can destabilize a linear optimizer; bound
+        # standardized outliers while retaining their direction and relative rank.
+        ("num", Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler()),
+                          ("clip", FunctionTransformer(np.clip, kw_args={"a_min": -10.0, "a_max": 10.0}))]), numeric),
         ("cat", Pipeline([("impute", SimpleImputer(strategy="most_frequent")), ("encode", OneHotEncoder(handle_unknown="ignore"))]), categorical),
     ])
     return Pipeline([("prep", prep), ("model", estimator)])
@@ -57,7 +67,8 @@ def _model_pipeline(X, estimator):
 def evaluate_models(X, y):
     train_idx, test_idx = train_test_split(np.arange(len(y)), test_size=.2, stratify=y, random_state=42)
     models = {
-        "Logistic regression": _model_pipeline(X, LogisticRegression(max_iter=1500, class_weight="balanced", random_state=42)),
+        # liblinear avoids an Apple Accelerate matmul warning seen with lbfgs on this host.
+        "Logistic regression": _model_pipeline(X, LogisticRegression(solver="liblinear", max_iter=1500, class_weight="balanced", random_state=42)),
         "Decision tree": _model_pipeline(X, DecisionTreeClassifier(max_depth=5, min_samples_leaf=100, class_weight="balanced", random_state=42)),
     }
     results = {}
@@ -73,8 +84,8 @@ def add_segments(X, y, split):
     scaler = StandardScaler()
     train_x = X.iloc[split["train_idx"]][cols].replace([np.inf, -np.inf], np.nan)
     medians = train_x.median()
-    train_z = scaler.fit_transform(train_x.fillna(medians))
-    km = KMeans(n_clusters=4, random_state=42, n_init=10).fit(train_z)
+    train_z = np.clip(scaler.fit_transform(train_x.fillna(medians)), -8.0, 8.0)
+    km = KMeans(n_clusters=4, init="random", random_state=42, n_init=10).fit(train_z)
     test_x = X.iloc[split["test_idx"]][cols].replace([np.inf, -np.inf], np.nan).fillna(medians)
-    labels = km.predict(scaler.transform(test_x))
+    labels = km.predict(np.clip(scaler.transform(test_x), -8.0, 8.0))
     return pd.DataFrame({"segment": labels, "default": y.iloc[split["test_idx"]].to_numpy()})
