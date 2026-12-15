@@ -10,23 +10,60 @@ The target is `default.payment.next.month`. Demographic fields are treated as pr
 
 ## Run locally
 
+Clone the repository, then enter its folder:
+
 ```bash
-cd credit-risk-dashboard
+git clone https://github.com/shagunnn92/credit-risk-model.git
+cd credit-risk-model
+```
+
+Set up the environment:
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+```
+
+The scripts below run from the repository root with the environment activated. The first data build downloads the public UCI dataset; later workbook and BI exports use the local SQLite database.
+
+Rebuild SQLite and execute all eight SQL questions, printing results and saving CSVs in `outputs/sql_results/`:
+
+```bash
+python scripts/run_sql_analysis.py
+```
+
+Generate the formula-driven Excel workbook:
+
+```bash
+python excel/build_workbook.py
+```
+
+Create the Power BI or Looker Studio extracts:
+
+```bash
+python scripts/build_bi_exports.py
+```
+
+Run the notebook cells top to bottom to reproduce the model analysis:
+
+```bash
 python -m notebook credit_risk_analysis.ipynb
 ```
 
-Run notebook cells top to bottom. The notebook downloads data from UCI, prints the exact sample-level results, and records the library versions. Requires network access to UCI on first run.
-
-Start the interactive monthly-style dashboard after the first data download (or separately with network access):
+Start the interactive historical portfolio dashboard:
 
 ```bash
 python -m streamlit run app.py
 ```
 
 The dashboard displays monthly bill/payment patterns across the six statement months, held-out AUC and KS for both models, and segment default rates. Metrics are recalculated from the same reproducible split. It is a portfolio exploration tool, not a real-time monthly monitoring feed.
+
+## Dashboard screenshots
+
+<!-- Screenshot placeholder: save a Streamlit dashboard capture as docs/screenshots/streamlit_dashboard.png, then replace this note with an embedded image. -->
+
+<!-- Screenshot placeholder: save the Excel Summary sheet as docs/screenshots/excel_summary.png, then replace this note with an embedded image. -->
 
 ## Method
 
@@ -72,8 +109,17 @@ These are single-split results, not cross-validated or externally validated resu
 
 See [`docs/business_findings.md`](docs/business_findings.md) for the manager memo, monitoring suggestions, and limitations. Its segment, delay-count, and monthly-trend figures are calculated from the cleaned SQLite cohort. The recommendations are exploratory and do not imply causation or a present-day credit policy.
 
-## Resume wording
+## Dashboard-ready exports
 
-> Built a credit-default modeling workflow on 30,000 UCI credit-card records; compared logistic regression and decision tree (ROC AUC: 0.752/0.758, KS: 0.391/0.400), engineered repayment/utilization features, and profiled four customer clusters by observed default rate in a Streamlit dashboard.
+`outputs/bi_ready/` contains `segment_summary.csv`, `monthly_trends.csv`, and the eight SQL result files under `query_results/`. The folder's [`README.md`](outputs/bi_ready/README.md) describes each export and its columns. The dedicated dashboard files express percentages on a 0–100 scale; raw SQL result rates remain fractions from 0 to 1.
 
-This wording reflects a single stratified 80/20 holdout and four exploratory clusters. Describe it as a historical educational analysis, not a production credit score.
+## Limitations
+
+- The model comparison uses one stratified 80/20 split with seed `42`; there is no cross-validation or external validation.
+- This is one historical Taiwan portfolio from 2005. It does not establish performance on current applicants or portfolios.
+- Differences between customer groups are descriptive associations, not evidence that one feature caused default.
+- K-means IDs are arbitrary, exploratory segment labels, not validated risk grades.
+- Demographic variables are present in the historical analysis. Their use in real credit decisions requires appropriate legal, fairness, and governance review.
+- The Streamlit and monthly CSV views summarize six historical statement periods; they are not live monitoring feeds.
+
+This repository is an educational analysis, not a production credit score or lending decision system.
