@@ -35,6 +35,19 @@ The dashboard displays monthly bill/payment patterns across the six statement mo
 - Logistic regression uses one-hot categorical encoding, standardization, and clips extreme standardized numeric values to ±10. Decision tree is depth-limited to reduce overfit. Compare ROC AUC and KS (`max(TPR - FPR)`). No threshold tuning on the test split.
 - K-means clusters scaled repayment and utilization features into four segments, fit on training data; report test-set default frequency by assigned segment. Cluster names/numbers are arbitrary and do not imply risk classes.
 
+## Excel workbook
+
+Generate `excel/credit_risk_analysis.xlsx` from the repository root:
+
+```bash
+python -m pip install -r requirements.txt
+python excel/build_workbook.py
+```
+
+The builder uses the local SQLite database created in Stage 1, and builds it from UCI if it is missing. The workbook contains a cleaned data table, formula-based summaries by held-out K-means segment, age band, and credit-limit band, plus three grayscale charts. `COUNTIFS` counts matching accounts, `SUMIFS` totals the 0/1 default flag, and `AVERAGEIFS` calculates its share, which is the observed default rate. Formula results are saved alongside the editable formulas so spreadsheet previews show values. The script compares saved values with pandas before finishing.
+
+This workbook does not contain native Excel PivotTables; these formula summaries are not PivotTables. To create one in desktop Excel, select a cell in `tblClean` on `Cleaned Data`, choose **Insert > PivotTable > From Table/Range > New Worksheet**, put `segment` in Rows and `is_test` in Filters, then add `default_flag` to Values twice. Set one Values field to Average and the other to Count, filter `is_test` to `1`, and format the average as a percentage. Refresh the PivotTable after changing source data.
+
 ## Results
 
 Fixed-seed run on 29,965 records after removing 35 duplicate rows. The stratified test set contains 5,993 accounts (20%).
