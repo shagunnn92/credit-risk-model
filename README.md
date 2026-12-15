@@ -68,6 +68,10 @@ Held-out default rates by K-means segment:
 
 These are single-split results, not cross-validated or externally validated results. The dataset's full-row positive rate after cleaning is 22.13%. Python 3.9.6, NumPy 1.26.4, pandas 2.3.3, scikit-learn 1.6.1, ucimlrepo 0.0.7. Re-run the notebook in your target environment before reusing the metrics; exact versions can affect small differences.
 
+## Business findings
+
+See [`docs/business_findings.md`](docs/business_findings.md) for the manager memo, monitoring suggestions, and limitations. Its segment, delay-count, and monthly-trend figures are calculated from the cleaned SQLite cohort. The recommendations are exploratory and do not imply causation or a present-day credit policy.
+
 ## Resume wording
 
 > Built a credit-default modeling workflow on 30,000 UCI credit-card records; compared logistic regression and decision tree (ROC AUC: 0.752/0.758, KS: 0.391/0.400), engineered repayment/utilization features, and profiled four customer clusters by observed default rate in a Streamlit dashboard.
